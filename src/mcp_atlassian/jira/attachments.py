@@ -8,6 +8,7 @@ from typing import Any
 from ..models.jira import JiraAttachment
 from .client import JiraClient
 from .protocols import AttachmentsOperationsProto
+from .utils import validate_dict_response
 
 # Configure logging
 logger = logging.getLogger("mcp-jira")
@@ -93,11 +94,7 @@ class AttachmentsMixin(JiraClient, AttachmentsOperationsProto):
         # Get the issue with attachments
         logger.info(f"Fetching issue {issue_key} with attachments")
         issue_data = self.jira.issue(issue_key, fields="attachment")
-
-        if not isinstance(issue_data, dict):
-            msg = f"Unexpected return value type from `jira.issue`: {type(issue_data)}"
-            logger.error(msg)
-            raise TypeError(msg)
+        issue_data = validate_dict_response(issue_data, "jira.issue")
 
         if "fields" not in issue_data:
             logger.error(f"Could not retrieve issue {issue_key}")

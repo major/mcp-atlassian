@@ -15,6 +15,7 @@ from ..models.jira.metrics import (
 from ..utils import parse_date
 from .client import JiraClient
 from .protocols import IssueOperationsProto
+from .utils import validate_dict_response
 
 logger = logging.getLogger("mcp-jira")
 
@@ -76,8 +77,7 @@ class MetricsMixin(JiraClient, IssueOperationsProto):
 
             if not issue:
                 raise ValueError(f"Issue {issue_key} not found")
-            if not isinstance(issue, dict):
-                raise TypeError(f"Unexpected return type: {type(issue)}")
+            issue = validate_dict_response(issue, "jira.get_issue")
 
             fields = issue.get("fields", {}) or {}
 

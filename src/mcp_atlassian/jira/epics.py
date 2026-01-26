@@ -11,6 +11,7 @@ from .protocols import (
     SearchOperationsProto,
     UsersOperationsProto,
 )
+from .utils import validate_dict_response, validate_list_response
 
 logger = logging.getLogger("mcp-jira")
 
@@ -45,10 +46,7 @@ class EpicsMixin(
             # Find an Epic in the system
             epics_jql = "issuetype = Epic ORDER BY created DESC"
             results = self.jira.jql(epics_jql, fields="*all", limit=1)
-            if not isinstance(results, dict):
-                msg = f"Unexpected return value type from `jira.jql`: {type(results)}"
-                logger.error(msg)
-                raise TypeError(msg)
+            results = validate_dict_response(results, "jira.jql")
 
             # If no epics found, we can't use this method
             if not results or not results.get("issues"):
@@ -309,18 +307,8 @@ class EpicsMixin(
             # Verify that both issue and epic exist
             issue = self.jira.get_issue(issue_key)
             epic = self.jira.get_issue(epic_key)
-            if not isinstance(issue, dict):
-                msg = (
-                    f"Unexpected return value type from `jira.get_issue`: {type(issue)}"
-                )
-                logger.error(msg)
-                raise TypeError(msg)
-            if not isinstance(epic, dict):
-                msg = (
-                    f"Unexpected return value type from `jira.get_issue`: {type(epic)}"
-                )
-                logger.error(msg)
-                raise TypeError(msg)
+            issue = validate_dict_response(issue, "jira.get_issue")
+            epic = validate_dict_response(epic, "jira.get_issue")
 
             # Check if the epic key corresponds to an actual epic
             fields = epic.get("fields", {})
@@ -449,12 +437,7 @@ class EpicsMixin(
         try:
             # First, check if the issue is an Epic
             epic = self.jira.get_issue(epic_key)
-            if not isinstance(epic, dict):
-                msg = (
-                    f"Unexpected return value type from `jira.get_issue`: {type(epic)}"
-                )
-                logger.error(msg)
-                raise TypeError(msg)
+            epic = validate_dict_response(epic, "jira.get_issue")
             fields_data = epic.get("fields", {})
 
             # Check if the issue is an Epic
@@ -743,10 +726,7 @@ class EpicsMixin(
         # and has "epic" in its schema name or description
         try:
             all_fields = self.jira.get_all_fields()
-            if not isinstance(all_fields, list):
-                msg = f"Unexpected return value type from `jira.get_all_fields`: {type(all_fields)}"
-                logger.error(msg)
-                raise TypeError(msg)
+            all_fields = validate_list_response(all_fields, "jira.get_all_fields")
 
             for field in all_fields:
                 field_id = field.get("id", "")
@@ -781,10 +761,7 @@ class EpicsMixin(
             # Search for issues with type=Epic
             jql = "issuetype = Epic ORDER BY updated DESC"
             response = self.jira.jql(jql, limit=1)
-            if not isinstance(response, dict):
-                msg = f"Unexpected return value type from `jira.jql`: {type(response)}"
-                logger.error(msg)
-                raise TypeError(msg)
+            response = validate_dict_response(response, "jira.jql")
 
             if response and "issues" in response and response["issues"]:
                 return response["issues"]
@@ -812,10 +789,7 @@ class EpicsMixin(
             ]:
                 try:
                     response = self.jira.jql(query, limit=5)
-                    if not isinstance(response, dict):
-                        msg = f"Unexpected return value type from `jira.jql`: {type(response)}"
-                        logger.error(msg)
-                        raise TypeError(msg)
+                    response = validate_dict_response(response, "jira.jql")
                     if response.get("issues"):
                         return response["issues"]
                 except Exception:

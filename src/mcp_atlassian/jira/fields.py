@@ -7,6 +7,7 @@ from thefuzz import fuzz
 
 from .client import JiraClient
 from .protocols import EpicOperationsProto, UsersOperationsProto
+from .utils import validate_list_response
 
 logger = logging.getLogger("mcp-jira")
 
@@ -43,10 +44,7 @@ class FieldsMixin(JiraClient, EpicOperationsProto, UsersOperationsProto):
 
             # Fetch fields from Jira API
             fields = self.jira.get_all_fields()
-            if not isinstance(fields, list):
-                msg = f"Unexpected return value type from `jira.get_all_fields`: {type(fields)}"
-                logger.error(msg)
-                raise TypeError(msg)
+            fields = validate_list_response(fields, "jira.get_all_fields")
 
             # Cache the fields
             self._field_ids_cache = fields

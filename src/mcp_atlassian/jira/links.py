@@ -8,6 +8,7 @@ from requests.exceptions import HTTPError
 from ..exceptions import MCPAtlassianAuthenticationError
 from ..models.jira import JiraIssueLinkType
 from .client import JiraClient
+from .utils import validate_dict_response
 
 logger = logging.getLogger("mcp-jira")
 
@@ -29,11 +30,9 @@ class LinksMixin(JiraClient):
         """
         try:
             link_types_response = self.jira.get("rest/api/2/issueLinkType")
-            if not isinstance(link_types_response, dict):
-                msg = f"Unexpected return value type from `jira.get`: {type(link_types_response)}"
-                logger.error(msg)
-                raise TypeError(msg)
-
+            link_types_response = validate_dict_response(
+                link_types_response, "jira.get"
+            )
             link_types_data = link_types_response.get("issueLinkTypes", [])
 
             link_types = [

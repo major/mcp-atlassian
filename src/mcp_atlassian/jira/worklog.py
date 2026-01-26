@@ -7,6 +7,7 @@ from typing import Any
 from ..models import JiraWorklog
 from ..utils import parse_date
 from .client import JiraClient
+from .utils import extract_user_display_name, validate_dict_response
 
 logger = logging.getLogger("mcp-jira")
 
@@ -132,12 +133,8 @@ class WorklogMixin(JiraClient):
             url = f"{base_url}/{issue_key}/worklog"
 
             result = self.jira.post(url, data=worklog_data, params=params)
-            if not isinstance(result, dict):
-                msg = f"Unexpected return value type from `jira.post`: {type(result)}"
-                logger.error(msg)
-                raise TypeError(msg)
+            validate_dict_response(result, "jira.post")
 
-            # Format and return the result
             return {
                 "id": result.get("id"),
                 "comment": self._clean_text(result.get("comment", "")),
@@ -146,7 +143,7 @@ class WorklogMixin(JiraClient):
                 "started": str(parse_date(result.get("started", ""))),
                 "timeSpent": result.get("timeSpent", ""),
                 "timeSpentSeconds": result.get("timeSpentSeconds", 0),
-                "author": result.get("author", {}).get("displayName", "Unknown"),
+                "author": extract_user_display_name(result.get("author")),
                 "original_estimate_updated": original_estimate_updated,
                 "remaining_estimate_updated": remaining_estimate_updated,
             }
@@ -205,12 +202,8 @@ class WorklogMixin(JiraClient):
         """
         try:
             result = self.jira.issue_get_worklog(issue_key)
-            if not isinstance(result, dict):
-                msg = f"Unexpected return value type from `jira.issue_get_worklog`: {type(result)}"
-                logger.error(msg)
-                raise TypeError(msg)
+            validate_dict_response(result, "jira.issue_get_worklog")
 
-            # Process the worklogs
             worklogs = []
             for worklog in result.get("worklogs", []):
                 worklogs.append(
@@ -222,9 +215,7 @@ class WorklogMixin(JiraClient):
                         "started": str(parse_date(worklog.get("started", ""))),
                         "timeSpent": worklog.get("timeSpent", ""),
                         "timeSpentSeconds": worklog.get("timeSpentSeconds", 0),
-                        "author": worklog.get("author", {}).get(
-                            "displayName", "Unknown"
-                        ),
+                        "author": extract_user_display_name(worklog.get("author")),
                     }
                 )
 

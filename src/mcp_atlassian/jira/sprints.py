@@ -9,6 +9,7 @@ import requests
 from ..models.jira import JiraSprint
 from ..utils import parse_date
 from .client import JiraClient
+from .utils import validate_dict_response
 
 logger = logging.getLogger("mcp-jira")
 
@@ -116,12 +117,9 @@ class SprintsMixin(JiraClient):
                 sprint_id=sprint_id,
                 data=data,
             )
-
-            if not isinstance(updated_sprint, dict):
-                msg = f"Unexpected return value type from `SprintMixin.update_sprint`: {type(updated_sprint)}"
-                logger.error(msg)
-                raise TypeError(msg)
-
+            updated_sprint = validate_dict_response(
+                updated_sprint, "jira.update_partially_sprint"
+            )
             return JiraSprint.from_api_response(updated_sprint)
         except requests.HTTPError as e:
             logger.error(f"Error updating sprint: {str(e.response.content)}")
@@ -181,12 +179,7 @@ class SprintsMixin(JiraClient):
             )
 
             logger.info(f"Sprint created: {sprint}")
-
-            if not isinstance(sprint, dict):
-                msg = f"Unexpected return value type from `SprintMixin.create_sprint`: {type(sprint)}"
-                logger.error(msg)
-                raise TypeError(msg)
-
+            sprint = validate_dict_response(sprint, "jira.create_sprint")
             return JiraSprint.from_api_response(sprint)
 
         except requests.HTTPError as e:

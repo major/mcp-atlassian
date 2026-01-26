@@ -56,9 +56,6 @@ class FormattingMixin(
         """
         Convert Markdown syntax to Jira markup syntax.
 
-        This method uses the TextPreprocessor implementation for consistent
-        conversion between Markdown and Jira markup.
-
         Args:
             markdown_text: Text in Markdown format
 
@@ -69,12 +66,9 @@ class FormattingMixin(
             return ""
 
         try:
-            # Use the existing preprocessor
             return self.preprocessor.markdown_to_jira(markdown_text)
-
         except Exception as e:
             logger.warning(f"Error converting markdown to Jira format: {str(e)}")
-            # Return the original text if conversion fails
             return markdown_text
 
     def format_issue_content(
@@ -334,7 +328,6 @@ Description:
         if not comment:
             return transition_data
 
-        # Convert markdown to Jira format
         jira_formatted_comment = self.markdown_to_jira(comment)
 
         # Add the comment to the transition data
